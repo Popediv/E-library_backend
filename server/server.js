@@ -13,7 +13,7 @@ console.log('MONGO_URI:', process.env.MONGO_URI);
 
 const app = express();
 app.use(cors({
-  origin: ['http://localhost:5175', 'https://e-library-frontend-ten.vercel.app'],
+  origin: ['https://e-library-frontend-ten.vercel.app'],
   credentials: true
 }));
 app.use(express.json());
