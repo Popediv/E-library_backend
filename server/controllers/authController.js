@@ -53,6 +53,18 @@ exports.login = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: 'Invalid credentials' });
 
+    // Check if suspended
+    if (user.isSuspended) return res.status(403).json({ message: 'Your account has been suspended. Contact the library admin.' });
+
+    // Check if matric number still exists (for non-admin users)
+    if (user.role !== 'admin') {
+      const validMatric = await MatricNumber.findOne({ 
+        matricNumber: user.matricNumber,
+        isUsed: true 
+      });
+      if (!validMatric) return res.status(403).json({ message: 'Your access has been revoked. Contact the library admin.' });
+    }
+
     res.json({
       message: 'Login successful',
       _id: user._id,
@@ -105,6 +117,56 @@ exports.updatePassword = async (req, res) => {
     await user.save();
 
     res.json({ message: 'Password updated successfully' });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+// @route PUT /api/auth/suspend/:id
+exports.suspendUser = async (req, res) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { isSuspended: true },
+      { new: true }
+    ).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ message: `${user.name} has been suspended`, user });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+// @route PUT /api/auth/unsuspend/:id
+exports.unsuspendUser = async (req, res) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { isSuspended: false },
+      { new: true }
+    ).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ message: `${user.name} has been unsuspended`, user });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+exports.getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) return res.status(401).json({ message: 'User not found' });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+// @route GET /api/auth/users
+exports.getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find({ role: 'user' }).select('-password').sort({ createdAt: -1 });
+    res.json(users);
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
