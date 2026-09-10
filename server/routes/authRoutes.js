@@ -1,4 +1,5 @@
 const express = require('express');
+const getMe = require('../controllers/authController').getMe;
 const router = express.Router();
 const { 
   register, 
@@ -20,5 +21,6 @@ router.put('/update-password', protect, updatePassword);
 router.put('/suspend/:id', protect, adminOnly, suspendUser);
 router.put('/unsuspend/:id', protect, adminOnly, unsuspendUser);
 router.get('/users', protect, adminOnly, getAllUsers);
+router.get('/me', protect, getMe);
 
 module.exports = router;
